@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="research-tools.css?v=sic-2026-10-25-r3">
   <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "0da324da0e204440a172088c0fafc92c"}' ></script>
 </head>
 <body>
@@ -34,7 +35,7 @@
   <div class="hdr-l">
     <div class="sponsor-logos" style="background:#fff;padding:3px 8px;border-radius:5px;gap:6px;">
       <img src="https://nonarkara.github.io/globalmonitor/pmua-logo.webp" alt="PMUA" style="height:16px;object-fit:contain;" onerror="this.style.display='none'">
-      <img src="https://nonarkara.github.io/globalmonitor/Logo%20depa-01.png" alt="depa" style="height:14px;object-fit:contain;" onerror="this.style.display='none'">
+      <img src="https://nonarkara.github.io/globalmonitor/depa-logo.png" alt="depa" style="height:14px;object-fit:contain;" onerror="this.style.display='none'">
       <img src="https://nonarkara.github.io/globalmonitor/axiom-logo.png" alt="Axiom" style="height:14px;object-fit:contain;" onerror="this.style.display='none'">
       <img src="https://nonarkara.github.io/globalmonitor/retl-logo.svg" alt="ReTL" style="height:13px;object-fit:contain;" onerror="this.style.display='none'">
     </div>
@@ -154,6 +155,7 @@
 <!-- Map layer dock -->
 <details class="layer-dock">
   <summary class="layer-h">Map layers</summary>
+  <button id="researchToolsOpen" type="button" class="research-context-open">Investigate place / event</button>
   <div class="layer-base">
     <button class="ly-base on" data-base="dark">DARK</button>
     <button class="ly-base" data-base="sat">SAT</button>
@@ -196,7 +198,7 @@
       <div style="font:400 0.5rem/1 'Inter',sans-serif;color:rgba(255,255,255,0.4);margin-top:4px;">Program Management Unit for Area Based Development</div>
     </div>
     <div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:14px;padding:10px;background:rgba(255,255,255,0.03);border-radius:8px;">
-      <img src="https://nonarkara.github.io/globalmonitor/Logo%20depa-01.png" alt="depa" style="height:20px;background:#fff;padding:3px 8px;border-radius:5px;">
+      <img src="https://nonarkara.github.io/globalmonitor/depa-logo.png" alt="depa" style="height:20px;background:#fff;padding:3px 8px;border-radius:5px;">
       <img src="https://nonarkara.github.io/globalmonitor/mdes.png" alt="MDES" style="height:20px;background:#fff;padding:3px 8px;border-radius:5px;">
       <img src="https://nonarkara.github.io/globalmonitor/smart-city-thailand-logo.svg" alt="Smart City Thailand" style="height:18px;background:#fff;padding:3px 8px;border-radius:5px;">
     </div>
@@ -225,7 +227,8 @@
   </div>
 </div>
 
-<script src="app.js"></script>
+<script src="app.js?v=sic-2026-10-25-r3"></script>
+<script type="module" src="research-entry.js?v=sic-2026-10-25-r3"></script>
 
 <!-- Visitor Tracking -->
 <script>
