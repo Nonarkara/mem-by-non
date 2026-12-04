@@ -1,0 +1,98 @@
+{
+  "note": "These findings existed when the design law was adopted in this repository. They are a WORK QUEUE, not a clearance and not a naming. A naming has an owner, a reason, an anchor and an expiry; this file has none of those. Every entry stays here until it is fixed, or until STYLE.md names the choice on purpose (owner, reason, anchor, expiry). The gate does not fail on these, and it does fail on anything new. The key is the rule and the file, not the line: a line moves when the file is edited, and a queue that empties itself when the code shifts is not a queue.",
+  "created": "2026-12-04",
+  "tool": "non-slop",
+  "entries": [
+    {
+      "key": "bounce-easing@style.css",
+      "rule": "bounce-easing",
+      "file": "style.css",
+      "severity": "P2",
+      "scope": "file"
+    },
+    {
+      "key": "default-font@404.html",
+      "rule": "default-font",
+      "file": "404.html",
+      "severity": "P1",
+      "scope": "file"
+    },
+    {
+      "key": "default-purple@style.css",
+      "rule": "default-purple",
+      "file": "style.css",
+      "severity": "P1",
+      "scope": "file"
+    },
+    {
+      "key": "glass@404.html",
+      "rule": "glass",
+      "file": "404.html",
+      "severity": "P1",
+      "scope": "file"
+    },
+    {
+      "key": "glass@index.html",
+      "rule": "glass",
+      "file": "index.html",
+      "severity": "P1",
+      "scope": "file"
+    },
+    {
+      "key": "glass@style.css",
+      "rule": "glass",
+      "file": "style.css",
+      "severity": "P1",
+      "scope": "file"
+    },
+    {
+      "key": "heavy-image@docs/hero-banner.png",
+      "rule": "heavy-image",
+      "file": "docs/hero-banner.png",
+      "severity": "P2",
+      "scope": "file"
+    },
+    {
+      "key": "radius-soup@style.css",
+      "rule": "radius-soup",
+      "file": "style.css",
+      "severity": "P2",
+      "scope": "file"
+    },
+    {
+      "key": "safe-area-missing",
+      "rule": "safe-area-missing",
+      "file": "404.html",
+      "severity": "P1",
+      "scope": "project"
+    },
+    {
+      "key": "shadow-everything@style.css",
+      "rule": "shadow-everything",
+      "file": "style.css",
+      "severity": "P1",
+      "scope": "file"
+    },
+    {
+      "key": "z-index-guess@404.html",
+      "rule": "z-index-guess",
+      "file": "404.html",
+      "severity": "P1",
+      "scope": "file"
+    },
+    {
+      "key": "z-index-guess@index.html",
+      "rule": "z-index-guess",
+      "file": "index.html",
+      "severity": "P1",
+      "scope": "file"
+    },
+    {
+      "key": "z-index-guess@style.css",
+      "rule": "z-index-guess",
+      "file": "style.css",
+      "severity": "P1",
+      "scope": "file"
+    }
+  ]
+}
