@@ -861,9 +861,10 @@ async function loadNews() {
     STATE.newsUpdated = STATE.news[0]?.pubDate || '';
     renderNewsPane(STATE.news);
     renderNewsMarkers();
+    STATE.fronts = hydrateFrontNewsHits(STATE.fronts);
+    renderFronts();
     const breaking = STATE.news.find((item) => /breaking|alert|urgent|just in/i.test(item.title || ''));
     if (breaking) showBrk(breaking.title);
-    renderSources();
     renderLayerDock();
     return;
   }
@@ -894,7 +895,8 @@ async function loadNews() {
   STATE.newsUpdated = STATE.news[0]?.pubDate || '';
   renderNewsPane(STATE.news);
   renderNewsMarkers();
-  renderSources();
+  STATE.fronts = hydrateFrontNewsHits(STATE.fronts);
+  renderFronts();
   renderLayerDock();
 }
 
@@ -920,28 +922,21 @@ function newsHitsFromHeadlines(frontName) {
   }).length;
 }
 
-async function loadFr() {
-  const data = await f('/fronts');
-  // No invented theatres. The backend returns fronts:[] (reason:'no-signal')
-  // when its cache is cold — honour that as an empty state, and never stamp
-  // the local clock on a payload the backend did not date.
-  let fronts = Array.isArray(data?.fronts) ? data.fronts : [];
-  STATE.frontsUpdated = data?.updatedAt || null;
+function hydrateFrontNewsHits(fronts) {
+  if (!Array.isArray(fronts) || !fronts.length || !STATE.news?.length) return fronts;
+  if (!fronts.every((front) => !front.newsHits)) return fronts;
+  return fronts.map((front) => ({ ...front, newsHits: newsHitsFromHeadlines(front.name) }));
+}
 
-  if (fronts.length && fronts.every((front) => !front.newsHits)) {
-    fronts = fronts.map((front) => ({ ...front, newsHits: newsHitsFromHeadlines(front.name) }));
-  }
-
-  STATE.fronts = fronts;
-
+function renderFronts() {
   const target = document.getElementById('rFr');
-  if (!fronts.length) {
+  if (!STATE.fronts.length) {
     target.innerHTML = '<span class="ld-t">No front status — feeds silent</span>';
     renderSources();
     return;
   }
 
-  target.innerHTML = fronts.map((front) => {
+  target.innerHTML = STATE.fronts.map((front) => {
     const status = String(front.status || '').toLowerCase();
     const cls = status === 'critical' ? 'c' : status === 'stable' ? 's' : 'a';
     return `
@@ -957,6 +952,18 @@ async function loadFr() {
   }).join('');
 
   renderSources();
+}
+
+async function loadFr() {
+  const data = await f('/fronts');
+  // No invented theatres. The backend returns fronts:[] (reason:'no-signal')
+  // when its cache is cold — honour that as an empty state, and never stamp
+  // the local clock on a payload the backend did not date.
+  let fronts = Array.isArray(data?.fronts) ? data.fronts : [];
+  STATE.frontsUpdated = data?.updatedAt || null;
+
+  STATE.fronts = hydrateFrontNewsHits(fronts);
+  renderFronts();
 }
 
 document.getElementById('rNuc').innerHTML = NUC.map((site) => `
