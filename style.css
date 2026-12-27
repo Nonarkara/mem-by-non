@@ -385,7 +385,7 @@ body:has(.col-l.is-open) :is(.mc,#aboutBtn,.layer-dock){visibility:hidden;pointe
   .col-l.is-open{height:48vh;}
   .col-r.m-on{width:100%;height:calc(48vh - 44px);}
   .mc{bottom:94px;}
-  
+
 
   .layer-dock{width:180px;}
   .layer-dock .lg-row{font-size:11px;}
