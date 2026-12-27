@@ -394,8 +394,7 @@ body:has(.col-l.is-open) :is(.mc,#aboutBtn,.layer-dock){visibility:hidden;pointe
 
 /* ═══ 2026-12-28: fit, floor, square ═══ */
 /* Logos sit directly on the surface; dark-ink marks are reversed to white. */
-.sponsor-logos img{display:block;object-fit:contain;}
-.logo-reversed{filter:brightness(0) invert(1);}
+.sponsor-logos img{display:block;}
 /* A closed layer control is one line, the size of its label. */
 .layer-dock{box-shadow:none;}
 .layer-dock:not([open]){width:auto;padding:0 12px;}
