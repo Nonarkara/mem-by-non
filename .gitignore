@@ -8,3 +8,5 @@ node_modules/
 
 # non-slop render screenshots
 non-slop-shots/
+
+.wrangler/
