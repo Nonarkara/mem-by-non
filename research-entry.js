@@ -1,4 +1,4 @@
-import { openResearchTools } from './research-tools.js?v=sic-2026-10-25-r3';
+import { openResearchTools } from './research-tools.js?v=sic-2026-12-28-r1';
 
 let context = null;
 window.addEventListener('mem:research-context', event => { context = event.detail; });

@@ -1,8 +1,8 @@
 const API = 'https://global.nonarkara.org/api';
 const WAR = new Date('2026-02-28T00:00:00Z');
 const SATELLITE_LAG_DAYS = 2;
-const MODIS_DATE = isoDate(SATELLITE_LAG_DAYS);
-const AOD_DATE = MODIS_DATE;
+const IMAGERY_DATE = isoDate(SATELLITE_LAG_DAYS);
+const AOD_DATE = IMAGERY_DATE;
 
 const STATE = {
   base: 'dark',
@@ -163,6 +163,7 @@ function eventTone(type) {
   const value = String(type || '').toLowerCase();
   if (value.includes('battle')) return { color: '#f97316', cls: 'mk-b', tag: 'BATTLE' };
   if (value.includes('strategic')) return { color: '#06b6d4', cls: 'mk-c', tag: 'MOVE' };
+  if (value.includes('explosion') || value.includes('remote')) return { color: '#ef4444', cls: 'mk-s', tag: 'STRIKE' };
   if (value.includes('violence')) return { color: '#ec4899', cls: 'mk-v', tag: 'CIV' };
   return { color: '#ef4444', cls: 'mk-s', tag: 'STRIKE' };
 }
@@ -186,6 +187,32 @@ function geo(text) {
 // is curated and must wear amber.
 function acledIsLive() {
   return STATE.acledMeta?.source === 'acled';
+}
+
+// FIRMS answers 200 with zero features when the server has no key. That is
+// "no feed", not "no fires".
+function firmsAvailable() {
+  return /live|sample/.test(STATE.firmsMeta?.source || '');
+}
+
+function firmsLabel() {
+  return firmsAvailable() ? String(STATE.firms.length) : 'n/a';
+}
+
+// The headline API mixes in world news. This is a Middle East screen.
+const MIDEAST = /middle east|\b(israel|iran|iraq|syria|lebanon|lebanese|yemen|gaza|palestin|west bank|hezbollah|hamas|houthi|saudi|riyadh|uae|emirat|dubai|abu dhabi|qatar|doha|kuwait|bahrain|oman\b|jordan|egypt|turkey|turkish|kurd|hormuz|red sea|persian gulf|suez|bab al-mandab|tehran|beirut|damascus|baghdad|sanaa|aden|taiz|bekaa|jerusalem|tel aviv|netanyahu|idf\b|irgc|khamenei)/i;
+const isMideast = (item) => MIDEAST.test(item.title || '');
+
+// A curated record with 0 has no recorded figure; it is not a claim of no deaths.
+function killedLabel(count) {
+  if (count) return `${count.toLocaleString()} KIA`;
+  return acledIsLive() ? 'NO FATALITIES' : 'KIA NOT RECORDED';
+}
+
+function changeText(entry) {
+  const change = changeMeta(entry);
+  // The API reports 0.00% when it has no earlier quote to compare with.
+  return change.pct === 0 ? { cls: '', text: '—' } : { cls: change.pct > 0 ? 'u' : 'd', text: change.text };
 }
 
 async function f(path) {
@@ -221,11 +248,11 @@ const map = L.map('map', {
 });
 
 const baseLayers = {
-  dark: L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, maxNativeZoom: 16, minZoom: 3, noWrap: true, attribution: 'Esri, HERE, Garmin, OpenStreetMap contributors' }),
-  sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, minZoom: 3, noWrap: true }),
+  dark: L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, maxNativeZoom: 16, minZoom: 3, noWrap: true, attribution: 'Esri, HERE, Garmin, OSM contributors' }),
+  sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, minZoom: 3, noWrap: true, attribution: 'Esri, Maxar, Earthstar Geographics' }),
   modis: L.tileLayer(
-    `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/${MODIS_DATE}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`,
-    { maxZoom: 9, minZoom: 3, noWrap: true }
+    `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/${IMAGERY_DATE}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`,
+    { maxZoom: 9, minZoom: 3, noWrap: true, attribution: 'NASA GIBS' }
   ),
 };
 
@@ -238,7 +265,7 @@ const labelOverlay = L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/
 
 const aodLayer = L.tileLayer(
   `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Combined_Value_Added_AOD/default/${AOD_DATE}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png`,
-  { maxZoom: 6, minZoom: 3, noWrap: true, opacity: 0.28 }
+  { maxZoom: 6, minZoom: 3, noWrap: true, opacity: 0.28, attribution: 'NASA GIBS' }
 );
 
 let activeBaseLayer = baseLayers.dark.addTo(map);
@@ -282,13 +309,13 @@ function renderLayerDock() {
 
   const activeOverlays = Object.entries(STATE.overlays)
     .filter(([, enabled]) => enabled)
-    .map(([key]) => ({ aod: `AOD ${AOD_DATE}`, acled: `Conflict ${STATE.acled.length || 0}`, firms: `Thermal ${STATE.firms.length || 0}`, news: `News ${STATE.news.length || 0}` }[key]))
+    .map(([key]) => ({ aod: `AOD ${AOD_DATE}`, acled: `Conflict ${STATE.acled.length || 0}${STATE.acled.length && !acledIsLive() ? ' (curated, not live)' : ''}`, firms: `Thermal ${firmsLabel()}`, news: `News ${STATE.news.length || 0}` }[key]))
     .join(' · ');
 
   const baseLabel = {
     dark: 'Analyst dark base',
     sat: 'World satellite base',
-    modis: `NASA MODIS ${MODIS_DATE}`,
+    modis: `NASA VIIRS ${IMAGERY_DATE}`,
   }[STATE.base];
 
   document.getElementById('layerMeta').innerHTML = `${escapeHtml(baseLabel)}<br>${escapeHtml(activeOverlays || 'No overlays active')}`;
@@ -381,7 +408,7 @@ document.getElementById('brkX').onclick = () => {
 
 function renderSources() {
   const rows = [
-    { label: 'NASA MODIS true color', status: 'live', detail: MODIS_DATE },
+    { label: 'NASA VIIRS true color', status: 'live', detail: IMAGERY_DATE },
     { label: 'NASA aerosol / dust', status: STATE.overlays.aod ? 'live' : 'delayed', detail: AOD_DATE },
     {
       label: 'Conflict event map',
@@ -392,8 +419,8 @@ function renderSources() {
     },
     {
       label: 'NASA FIRMS thermal hits',
-      status: STATE.firmsMeta?.source?.includes('sample') ? 'sample' : STATE.firms.length ? 'live' : 'offline',
-      detail: STATE.firmsMeta?.fetchedAt ? `${STATE.firms.length} detections · ${ago(STATE.firmsMeta.fetchedAt)}` : `${STATE.firms.length || 0} detections`,
+      status: STATE.firmsMeta?.source?.includes('sample') ? 'sample' : firmsAvailable() ? 'live' : 'offline',
+      detail: firmsAvailable() ? `${STATE.firms.length} detections · ${ago(STATE.firmsMeta.fetchedAt)}` : 'No live detections from the server',
     },
     {
       label: 'Intel headlines',
@@ -426,20 +453,20 @@ function renderSources() {
 }
 
 function renderSatelliteIntel() {
-  const firmsStatus = STATE.firmsMeta?.source?.includes('sample') ? 'sample' : STATE.firms.length ? 'live' : 'offline';
+  const firmsStatus = STATE.firmsMeta?.source?.includes('sample') ? 'sample' : firmsAvailable() ? 'live' : 'offline';
   const top = STATE.firms[0];
   const summary = [
-    { name: 'MODIS true color', status: 'live', detail: `Daily mosaic · ${MODIS_DATE}` },
+    { name: 'VIIRS true color', status: 'live', detail: `Daily mosaic · ${IMAGERY_DATE}` },
     { name: 'Aerosol / dust', status: STATE.overlays.aod ? 'live' : 'delayed', detail: `NASA GIBS overlay · ${AOD_DATE}` },
     {
       name: 'Thermal anomalies',
       status: firmsStatus,
-      detail: STATE.firmsMeta?.fetchedAt ? `${STATE.firms.length} hits · ${ago(STATE.firmsMeta.fetchedAt)}` : `${STATE.firms.length || 0} hits`,
+      detail: firmsAvailable() ? `${STATE.firms.length} hits · ${ago(STATE.firmsMeta.fetchedAt)}` : 'No live feed',
     },
     {
       name: 'Hottest cell',
       status: top ? firmsStatus : 'offline',
-      detail: top ? `${Math.round(top.frp)} FRP · ${fmtCoords(top.lat, top.lon)}` : 'No hotspot detected',
+      detail: top ? `${Math.round(top.frp)} FRP · ${fmtCoords(top.lat, top.lon)}` : firmsAvailable() ? 'No hotspot detected' : 'No live feed',
     },
   ];
 
@@ -454,13 +481,16 @@ function renderSatelliteIntel() {
   `).join('');
 
   const satPane = document.getElementById('p-sat');
-  const sampleLabel = STATE.firmsMeta?.source?.includes('sample') ? 'THERMAL SAMPLE' : 'THERMAL LIVE';
+  const sampleLabel = STATE.firmsMeta?.source?.includes('sample') ? 'THERMAL SAMPLE' : firmsAvailable() ? 'THERMAL LIVE' : 'THERMAL';
+  const emptyThermal = firmsAvailable() ? 'No thermal detections in the current window.'
+    : STATE.firmsMeta?.source === 'no_firms_key' ? 'Thermal detections are unavailable: the server has no NASA FIRMS key. This does not mean there are no fires.'
+      : STATE.firmsFailed || STATE.firmsMeta ? 'Thermal feed is unavailable right now.' : 'Loading thermal feed...';
   satPane.innerHTML = `
     <div class="sat-sum">
       <span class="sat-chip"><strong>BASE</strong> ${STATE.base.toUpperCase()}</span>
-      <span class="sat-chip"><strong>MODIS</strong> ${MODIS_DATE}</span>
+      <span class="sat-chip"><strong>VIIRS</strong> ${IMAGERY_DATE}</span>
       <span class="sat-chip"><strong>AOD</strong> ${STATE.overlays.aod ? 'ON' : 'OFF'}</span>
-      <span class="sat-chip"><strong>${escapeHtml(sampleLabel)}</strong> ${STATE.firms.length}</span>
+      <span class="sat-chip"><strong>${escapeHtml(sampleLabel)}</strong> ${firmsLabel()}</span>
     </div>
     ${STATE.firms.length ? STATE.firms.slice(0, 10).map((item, index) => `
       <div class="cd sat" data-firm-idx="${index}">
@@ -469,7 +499,7 @@ function renderSatelliteIntel() {
         <div class="cd-sub">${escapeHtml(`${Math.round(item.frp)} FRP · ${Math.round(item.brightness)}K · ${item.satellite}`)}</div>
         <div class="cd-ft"><span class="cd-kia">${escapeHtml(fmtAcqDate(item.acqDate))}</span><span>${escapeHtml(item.source)}</span></div>
       </div>
-    `).join('') : '<div class="ld"><div class="sp"></div>No thermal detections yet</div>'}
+    `).join('') : `<div class="feed-note">${escapeHtml(emptyThermal)}</div>`}
   `;
 
   satPane.querySelectorAll('[data-firm-idx]').forEach((card) => {
@@ -530,7 +560,7 @@ function renderHotspots() {
         <span class="hs-name">${escapeHtml(`${spot.country} · ${spot.region}`)}</span>
         <span class="sig live">${spot.count} HIT</span>
       </div>
-      <div class="hs-meta">${escapeHtml(`${spot.fatalities.toLocaleString()} KIA · ${fmtShortDate(spot.latest)}`)}</div>
+      <div class="hs-meta">${escapeHtml(`${killedLabel(spot.fatalities)} · ${fmtShortDate(spot.latest)}`)}</div>
       <div class="hs-sub">${escapeHtml(`Score ${Math.round(spot.score)} · ${fmtCoords(spot.lat, spot.lon)}`)}</div>
     </button>
   `).join('');
@@ -575,7 +605,10 @@ function renderStrikeLog() {
 
 async function loadEsc() {
   const data = await f('/escalation');
-  if (!data) return;
+  if (!data) {
+    if (!STATE.escalation) document.getElementById('escLbl').textContent = 'NO DATA';
+    return;
+  }
   STATE.escalation = data;
   STATE.sourceHealth = data.sourceHealth || {};
   const circ = 125.6;
@@ -608,7 +641,13 @@ async function loadEsc() {
 
 async function loadAcled() {
   const data = await f('/acled');
-  if (!data?.features?.length) return;
+  if (!data?.features?.length) {
+    if (!STATE.acled.length) {
+      document.getElementById('p-acled').innerHTML = '<div class="feed-note">Conflict events are unavailable right now. Retrying every 10 minutes.</div>';
+      ['rHot', 'rStrike'].forEach((id) => { document.getElementById(id).innerHTML = '<span class="ld-t">Unavailable</span>'; });
+    }
+    return;
+  }
 
   STATE.acledMeta = { source: data.source || '', since: data.since || '' };
   STATE.acled = data.features
@@ -672,7 +711,7 @@ async function loadAcled() {
       <div class="cd-src"><span>${escapeHtml(tone.tag)}</span><span>${escapeHtml(fmtShortDate(item.date))}</span></div>
       <div class="cd-hl">${escapeHtml(`${item.country}${item.region ? ` · ${item.region}` : ''}`)}</div>
       <div class="cd-sub">${escapeHtml(item.notes)}</div>
-      <div class="cd-ft"><span class="cd-kia">${escapeHtml(item.fatalities ? `${item.fatalities} KIA` : 'NO FATALITIES')}</span><span>${escapeHtml(item.actor || 'OSINT')}</span></div>
+      <div class="cd-ft"><span class="cd-kia">${escapeHtml(killedLabel(item.fatalities))}</span><span>${escapeHtml(item.actor || 'OSINT')}</span></div>
     `;
     card.onclick = () => {
       selectResearchContext({ label: `${item.country}${item.region ? ' · ' + item.region : ''} · ${item.type}`, eventAt: item.date });
@@ -680,6 +719,13 @@ async function loadAcled() {
     };
     pane.appendChild(card);
   });
+
+  if (!acledIsLive()) {
+    const note = document.createElement('div');
+    note.className = 'feed-note warn';
+    note.textContent = `Not live. A curated backup list of ${STATE.acled.length} events, ${fmtShortDate(STATE.acled.at(-1).date)} to ${fmtShortDate(STATE.acled[0].date)} ${String(STATE.acled[0].date).slice(0, 4)}.`;
+    pane.prepend(note);
+  }
 
   // Honest header: "LIVE" only when the backend names ACLED as the source.
   // curated_fallback is a real, current backend state (verified 2026-08-18),
@@ -712,10 +758,10 @@ async function loadAcled() {
 
 async function loadFirms() {
   const data = await f('/firms');
-  if (!data?.features?.length) return;
-
-  STATE.firmsMeta = data.meta || null;
-  STATE.firms = data.features
+  STATE.firmsFailed = !data;
+  if (!data && STATE.firmsMeta) return;
+  STATE.firmsMeta = data?.meta || null;
+  STATE.firms = (data?.features || [])
     .map((feature) => {
       const props = feature.properties || {};
       const coords = feature.geometry?.coordinates;
@@ -756,11 +802,12 @@ async function loadFirms() {
 
   const firesPill = document.getElementById('sFi');
   const isSample = String(STATE.firmsMeta?.source || '').includes('sample');
-  firesPill.textContent = STATE.firms.length;
+  firesPill.textContent = firmsLabel();
   firesPill.parentElement.title = isSample
     ? 'Sample data — set FIRMS_MAP_KEY on the backend for live NASA detections'
-    : 'Live NASA FIRMS thermal detections';
-  firesPill.parentElement.classList.toggle('sample-data', isSample);
+    : firmsAvailable() ? 'Live NASA FIRMS thermal detections' : 'No live thermal feed';
+  firesPill.parentElement.classList.toggle('sample-data', isSample || !firmsAvailable());
+  renderFronts();
   renderSatelliteIntel();
   renderSources();
   renderLayerDock();
@@ -768,15 +815,21 @@ async function loadFirms() {
 
 async function loadMkt() {
   const data = await f('/markets');
-  if (!Array.isArray(data)) return;
+  if (!Array.isArray(data) || !data.length) {
+    if (!STATE.markets.length) {
+      document.getElementById('rMkt').innerHTML = '<span class="ld-t">Unavailable</span>';
+      document.getElementById('tkTrack').innerHTML = '<span class="ti"><span class="ti-s">Market quotes unavailable</span></span>';
+    }
+    return;
+  }
 
   STATE.markets = data;
   STATE.marketsUpdated = new Date().toISOString();
 
   const ticker = document.getElementById('tkTrack');
   const tickerMarkup = data.map((entry) => {
-    const change = changeMeta(entry);
-    return `<span class="ti"><span class="ti-s">${escapeHtml(entry.symbol || entry.name || '--')}</span><span class="ti-p">${escapeHtml(entry.price || '--')}</span><span class="${change.pct >= 0 ? 'ti-u' : 'ti-d'}">${escapeHtml(change.text)}</span></span>`;
+    const change = changeText(entry);
+    return `<span class="ti"><span class="ti-s">${escapeHtml(entry.symbol || entry.name || '--')}</span><span class="ti-p">${escapeHtml(entry.price || '--')}</span><span class="ti-${change.cls}">${escapeHtml(change.text)}</span></span>`;
   }).join('');
   ticker.innerHTML = tickerMarkup + tickerMarkup;
 
@@ -787,8 +840,8 @@ async function loadMkt() {
 
   const renderList = shortlist.length ? shortlist : data.slice(0, 8);
   document.getElementById('rMkt').innerHTML = renderList.map((entry) => {
-    const change = changeMeta(entry);
-    return `<div class="mr"><span class="mr-s">${escapeHtml(entry.symbol || entry.name || '--')}</span><span class="mr-p">${escapeHtml(entry.price || '--')}</span><span class="mr-c ${change.pct >= 0 ? 'mr-u' : 'mr-d'}">${escapeHtml(change.text)}</span></div>`;
+    const change = changeText(entry);
+    return `<div class="mr"><span class="mr-s">${escapeHtml(entry.symbol || entry.name || '--')}</span><span class="mr-p">${escapeHtml(entry.price || '--')}</span><span class="mr-c mr-${change.cls}">${escapeHtml(change.text)}</span></div>`;
   }).join('');
 
   renderSources();
@@ -854,13 +907,15 @@ function renderNewsPane(items) {
 
 async function loadNews() {
   const data = await f('/ticker');
-  if (Array.isArray(data) && data.length) {
-    STATE.news = data
+  const items = Array.isArray(data) ? data.filter(isMideast) : [];
+  if (items.length) {
+    STATE.news = items
       .map((item) => ({ ...item, coords: geo(item.title) }))
       .sort((a, b) => (safeDate(b.pubDate)?.getTime() || 0) - (safeDate(a.pubDate)?.getTime() || 0));
     STATE.newsUpdated = STATE.news[0]?.pubDate || '';
     renderNewsPane(STATE.news);
     renderNewsMarkers();
+    hydrateFronts();
     const breaking = STATE.news.find((item) => /breaking|alert|urgent|just in/i.test(item.title || ''));
     if (breaking) showBrk(breaking.title);
     renderSources();
@@ -890,10 +945,19 @@ async function loadNews() {
     }
   }));
 
-  STATE.news = feeds.flat().sort((a, b) => (safeDate(b.pubDate)?.getTime() || 0) - (safeDate(a.pubDate)?.getTime() || 0));
+  const fallback = feeds.flat().filter(isMideast).sort((a, b) => (safeDate(b.pubDate)?.getTime() || 0) - (safeDate(a.pubDate)?.getTime() || 0));
+  if (!fallback.length) {
+    // Keep what is on screen; its timestamps already show its age.
+    if (!STATE.news.length) document.getElementById('p-news').innerHTML = '<div class="feed-note">Headlines are unavailable right now. Retrying every 3 minutes.</div>';
+    STATE.sourceHealth.news = 'stale';
+    renderSources();
+    return;
+  }
+  STATE.news = fallback;
   STATE.newsUpdated = STATE.news[0]?.pubDate || '';
   renderNewsPane(STATE.news);
   renderNewsMarkers();
+  hydrateFronts();
   renderSources();
   renderLayerDock();
 }
@@ -920,42 +984,48 @@ function newsHitsFromHeadlines(frontName) {
   }).length;
 }
 
-async function loadFr() {
-  const data = await f('/fronts');
-  // No invented theatres. The backend returns fronts:[] (reason:'no-signal')
-  // when its cache is cold — honour that as an empty state, and never stamp
-  // the local clock on a payload the backend did not date.
-  let fronts = Array.isArray(data?.fronts) ? data.fronts : [];
-  STATE.frontsUpdated = data?.updatedAt || null;
+function hydrateFronts() {
+  if (!STATE.fronts.length || !STATE.fronts.every((front) => !front.newsHits)) return;
+  STATE.fronts = STATE.fronts.map((front) => ({ ...front, newsHits: newsHitsFromHeadlines(front.name) }));
+  renderFronts();
+}
 
-  if (fronts.length && fronts.every((front) => !front.newsHits)) {
-    fronts = fronts.map((front) => ({ ...front, newsHits: newsHitsFromHeadlines(front.name) }));
-  }
-
-  STATE.fronts = fronts;
-
+function renderFronts() {
+  if (!STATE.frontsLoaded) return;
   const target = document.getElementById('rFr');
-  if (!fronts.length) {
+  if (!STATE.fronts.length) {
     target.innerHTML = '<span class="ld-t">No front status — feeds silent</span>';
-    renderSources();
     return;
   }
 
-  target.innerHTML = fronts.map((front) => {
+  target.innerHTML = STATE.fronts.map((front) => {
     const status = String(front.status || '').toLowerCase();
     const cls = status === 'critical' ? 'c' : status === 'stable' ? 's' : 'a';
+    const fires = firmsAvailable() ? `${front.fireCount || 0} fires` : 'fires n/a';
     return `
       <div class="fr">
         <div class="fd ${cls}"></div>
         <div class="fr-copy">
           <span class="fn">${escapeHtml(front.name)}</span>
-          <span class="fm">${escapeHtml(`${front.newsHits || 0} news · ${front.fireCount || 0} fires`)}</span>
+          <span class="fm">${escapeHtml(`${front.newsHits || 0} news · ${fires}`)}</span>
         </div>
         <span class="fs ${cls}">${escapeHtml(String(Math.round(front.score || 0)))}</span>
       </div>
     `;
   }).join('');
+}
 
+async function loadFr() {
+  const data = await f('/fronts');
+  // A failed refresh keeps the last answer. No invented theatres: the backend
+  // returns fronts:[] when its cache is cold, and that stays an empty state.
+  // Never stamp the local clock on a payload the backend did not date.
+  if (!data && STATE.fronts.length) return;
+  STATE.fronts = Array.isArray(data?.fronts) ? data.fronts : [];
+  STATE.frontsUpdated = data?.updatedAt || null;
+  STATE.frontsLoaded = true;
+  renderFronts();
+  hydrateFronts();
   renderSources();
 }
 
@@ -967,7 +1037,13 @@ document.getElementById('rNuc').innerHTML = NUC.map((site) => `
   </div>
 `).join('');
 
-document.getElementById('p-pred').innerHTML = PRED.map((prediction) => {
+document.getElementById('p-pred').innerHTML = `
+  <div class="pr-note">
+    SCENARIO MODEL — analyst-set markers, not a live poll or computed odds.
+    Set by hand in April 2026 and not on a feed. Read as scenarios,
+    not as a forecast with a track record.
+  </div>
+` + PRED.map((prediction) => {
   const no = 100 - prediction.y;
   return `
     <div class="pr">
@@ -982,13 +1058,7 @@ document.getElementById('p-pred').innerHTML = PRED.map((prediction) => {
       </div>
     </div>
   `;
-}).join('') + `
-  <div class="pr-note">
-    SCENARIO MODEL — analyst-set markers, not a live poll or computed odds.
-    Updated periodically by hand, not on a feed. Read as "what's plausible
-    right now," not as a forecast with a track record.
-  </div>
-`;
+}).join('');
 
 document.querySelectorAll('.tab').forEach((button) => {
   button.onclick = () => {

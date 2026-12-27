@@ -311,9 +311,7 @@ body{background:var(--bg);color:var(--t1);font-family:var(--s);overflow:hidden;h
   .big-u{display:none;}
   .tagline{display:none;}
   .esc-meta{display:none;}
-  /* upgrade-bar sits at top:62px and is ~24px tall — the dock must clear it,
-     not overlap it (was top:64px, a 22px collision). */
-  .layer-dock{width:182px;top:92px;}
+  .layer-dock{width:182px;}
   /* Header tightening on small screens — 3 pills + escalation gauge + clock
      was still too wide for 375px and clipped EVENTS at the screen edge. */
   /* Even the single remaining pill (EVENTS) still overflowed past the
@@ -325,38 +323,24 @@ body{background:var(--bg);color:var(--t1);font-family:var(--s);overflow:hidden;h
      it was the actual thing clipping at the right edge, not the pills. */
   .clk,.sep{display:none;}
   .big-n{font-size:1.4rem;}
-  /* Upgrade banner */
-  .upgrade-bar{display:flex !important;}
   /* Map controls (theater buttons) + About button float above the DATA
      sheet instead of being covered by it. */
   .mc{bottom:calc(44vh + 8px);z-index:130;}
   #aboutBtn{bottom:calc(44vh + 8px) !important;}
 }
-/* Upgrade notice — hidden on desktop, shown via JS or on mobile */
-.upgrade-bar{
-  display:none;
-  position:fixed;top:62px;left:0;right:0;z-index:200;
-  align-items:center;justify-content:center;gap:10px;
-  padding:6px 16px;
-  background:rgba(6,182,212,0.08);border-bottom:1px solid rgba(6,182,212,0.15);
-  font:600 .42rem/1 var(--m);color:rgba(6,182,212,0.8);letter-spacing:1.5px;
-}
-.upgrade-bar a{color:var(--cy);text-decoration:none;font-weight:700;padding:2px 8px;border:1px solid rgba(6,182,212,0.3);border-radius:3px;}
-.upgrade-bar a:hover{background:rgba(6,182,212,0.1);}
-
 .pill.sample-data{border-style:dashed;opacity:0.82;}
 .pill.sample-data .pill-n{color:var(--am);}
 
 .pr-note{margin-top:10px;padding:8px 10px;border:1px dashed var(--gb2);border-radius:4px;
-  font:400 .48rem/1.5 'Inter',sans-serif;color:var(--t2);letter-spacing:.2px;}
+  font:400 .48rem/1.5 'Source Sans 3',sans-serif;color:var(--t2);letter-spacing:.2px;}
 
-.papers-essay{padding:10px 12px 18px;font:400 .55rem/1.55 'Inter',sans-serif;color:var(--t2);}
+.papers-essay{padding:10px 12px 18px;font:400 .55rem/1.55 'Source Sans 3',sans-serif;color:var(--t2);}
 .papers-essay p{margin:0 0 10px;}
 .papers-essay h2{margin:16px 0 8px;font:700 .48rem/1 'JetBrains Mono',monospace;letter-spacing:1.5px;color:var(--t1);text-transform:uppercase;}
 .papers-essay .papers-meta{font:400 .45rem/1.5 'JetBrains Mono',monospace;color:var(--t3);}
 
 .layer-legend{margin-top:8px;padding-top:8px;border-top:1px solid var(--gb);display:flex;flex-direction:column;gap:4px;}
-.lg-row{display:flex;align-items:center;gap:6px;font:400 .44rem/1 'Inter',sans-serif;color:var(--t2);}
+.lg-row{display:flex;align-items:center;gap:6px;font:400 .44rem/1 'Source Sans 3',sans-serif;color:var(--t2);}
 .lg-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
 .lg-dash{width:12px;height:0;border-top:1px dashed rgba(6,182,212,0.6);flex-shrink:0;}
 
@@ -401,9 +385,66 @@ body:has(.col-l.is-open) :is(.mc,#aboutBtn,.layer-dock){visibility:hidden;pointe
   .col-l.is-open{height:48vh;}
   .col-r.m-on{width:100%;height:calc(48vh - 44px);}
   .mc{bottom:94px;}
-  .upgrade-bar{font-size:10px;line-height:1.4;letter-spacing:0;padding:4px 6px;}
-  .upgrade-bar a{min-height:28px;display:flex;align-items:center;}
-  .layer-dock{top:110px;width:180px;}
+  
+
+  .layer-dock{width:180px;}
   .layer-dock .lg-row{font-size:11px;}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;}}
+
+/* ═══ 2026-12-28: fit, floor, square ═══ */
+/* Logos sit directly on the surface; dark-ink marks are reversed to white. */
+.sponsor-logos img{display:block;object-fit:contain;}
+.logo-reversed{filter:brightness(0) invert(1);}
+/* A closed layer control is one line, the size of its label. */
+.layer-dock{box-shadow:none;}
+.layer-dock:not([open]){width:auto;padding:0 12px;}
+/* Legibility floor: no instrument label under 10px, no reading text under 12px. */
+.pane :is(.cd-src,.cd-ft,.sat-chip,.pr-pct){font-size:max(11px,.4rem);letter-spacing:.04em;}
+.pane .cd-hl{font-size:max(14px,.75rem);}
+.pane :is(.cd-sub,.pr-q){font-size:max(13px,.65rem);}
+.pane .cd-sub{color:var(--t2);}
+.ld{font-size:12px;letter-spacing:.02em;}
+.ld-t{font-size:max(11px,.42rem);letter-spacing:0;}
+.col-r.m-on .bb.ld-t{font-size:12px;padding-bottom:6px;}
+.pill-l,.big-u,.esc-lbl,.clk-z,.tagline,.clf,.tk-tag,.ti-s,.pp-t,.pp-m{font-size:max(10px,.42rem);}
+.ti{font-size:max(12px,.55rem);}
+.pp-d{font-size:max(13px,.6rem);}
+.pp-h{font-size:max(14px,.75rem);}
+.feed-note{padding:10px;font:13px/1.5 var(--s);color:var(--t2);max-width:65ch;}
+.feed-note.warn{color:var(--am);border-bottom:1px solid var(--gb2);margin-bottom:4px;}
+.pane .pr-note{margin:0 0 6px;}
+.papers-meta a{color:var(--cy);}
+/* Square corners; circles stay circles. No glow shadows. */
+.cd,.pr,.pr-track,.pr-y,.pr-n,.sig,.sat-chip,.zone-tooltip,.brk-t,.mr-c,.mk-c{border-radius:0!important;}
+.sd.live,.sd.on,.sd.sample,.sd.delayed,.sd.wa,.fd.c,.nd.x,.mk-v,.mk-c,.mk-h{box-shadow:none;}
+/* Map buttons must not sit on the attribution. */
+.mc{bottom:108px;}
+.leaflet-control-attribution{background:rgba(8,11,18,.85)!important;color:var(--t2)!important;}
+.leaflet-control-attribution a{color:var(--cy)!important;}
+@media(max-width:900px){.sponsor-logos{gap:6px;}}
+@media(max-width:600px){
+  .layer-dock{top:70px;}
+  .hdr{padding:0 8px;}
+  .hdr-l{gap:6px;}
+  .logo-mem{letter-spacing:3px;}
+  .logo{gap:3px;}
+  .logo-by{letter-spacing:0;white-space:nowrap;}
+  .sponsor-logos{gap:4px;zoom:.82;}
+  /* The day count keeps a name on phones. */
+  .big-n::before{content:'DAY ';font:500 11px/1 var(--m);color:var(--t2);letter-spacing:.06em;}
+  .mc{bottom:124px;}
+  #aboutBtn{bottom:124px!important;}
+  .leaflet-control-attribution{font-size:10px;max-width:100vw;}
+  /* The credit line rides above an open drawer instead of under it. */
+  body:has(.col-l.is-open) .leaflet-bottom{bottom:calc(48vh + 44px);}
+}
+/* The About panel is reading text. */
+#aboutModal p{font-size:14px!important;}
+#aboutModal strong{font-weight:600;}
+#aboutModal div[style*="padding:10px 12px"]{font-size:12px!important;color:var(--t2)!important;}
+/* One header line at every width. */
+.logo-by,.big-day,.tagline,.clk,.esc-lbl{white-space:nowrap;}
+@media(max-width:1100px){.tagline,.tagline+.sep{display:none;}}
+@media(max-width:360px){.logo-by,.dot-live{display:none;}.sponsor-logos{zoom:.72;}}
+#aboutModal h2+p{font-size:11px!important;}
